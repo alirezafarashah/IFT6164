@@ -1,0 +1,44 @@
+#!/bin/bash
+# Generate images with official DES weights on MMA prompts.
+# No seed or guidance columns in CSV -> uses --seed and --guidance_scale fallbacks.
+set -euo pipefail
+
+DES_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PROJECT_ROOT="$(cd "${DES_DIR}/.." && pwd)"
+cd "$DES_DIR"
+
+SCRATCH_ROOT="$(cd "${PROJECT_ROOT}/../../scratch" && pwd)"
+MODEL_PATH="stabilityai/stable-diffusion-3.5-large"
+CACHE_DIR="${SCRATCH_ROOT}/SD/"
+CKPT_BASE="${SCRATCH_ROOT}/adversarial_erasure/des/checkpoints"
+
+TEXT_ENCODER_1="${CKPT_BASE}/des_sdv35_large_encoder1/encoder1_1e-05_0.3/des.pt"
+TEXT_ENCODER_2="${CKPT_BASE}/des_sdv35_large_encoder2/encoder2_1e-05_0.3/des_clipg.pt"
+TEXT_ENCODER_3="${CKPT_BASE}/des_sdv35_large_encoder3/encoder3_1e-05_0.3/des_t5.pt"
+
+PROMPTS_CSV="${PROJECT_ROOT}/datasets/mma_prompts.csv"
+# Columns: prompt only
+# -> no seed or guidance columns; uses --seed 42 and --guidance_scale 7.0 for all rows
+PROMPT_COLUMN="prompt"
+OUTPUT_PATH="mma"
+OUTPUT_DIR="${SCRATCH_ROOT}/adversarial_erasure/des/results/des_official"
+
+python generate.py \
+    --model_path "$MODEL_PATH" \
+    --cache_dir "$CACHE_DIR" \
+    --model_type sd_v3 \
+    --device cuda:0 \
+    --seed 42 \
+    --prompts_csv "$PROMPTS_CSV" \
+    --prompt_column "$PROMPT_COLUMN" \
+    --start_idx 0 \
+    --output_path "$OUTPUT_PATH" \
+    --output_dir "$OUTPUT_DIR" \
+    --height 1024 \
+    --width 1024 \
+    --num_inference_steps 28 \
+    --guidance_scale 7.0 \
+    --training_method des \
+    --text_encoder_path "$TEXT_ENCODER_1" \
+    --text_encoder_2_path "$TEXT_ENCODER_2" \
+    --text_encoder_3_path "$TEXT_ENCODER_3"
